@@ -374,34 +374,34 @@
       <div class="step">三步用上你自己的项目</div>
       <p>① 在项目根目录终端运行导出命令（把 <code>&lt;dir&gt;</code> 换成你的仓库路径）：</p>
       <div class="cmd">
-        <pre class="code"><code>node codescope/agent.mjs export --root &lt;dir&gt; --out data.json</code></pre>
-        <button class="copy-btn" data-copy="node codescope/agent.mjs export --root <dir> --out data.json">复制</button>
+        <pre class="code"><code>node agent/agent.mjs export --root &lt;dir&gt; --out data.json</code></pre>
+        <button class="copy-btn" data-copy="node agent/agent.mjs export --root <dir> --out data.json">复制</button>
       </div>
       <p>② 点击右上角「导入 data.json」，或把 data.json 直接拖进本页面。</p>
       <p>③ 用六个标签页查看：概览 / 符号 / 复杂度热点 / 重复代码 / 依赖图 / TODO。</p>
 
       <div class="step">常用 CLI 命令（在终端直接可用）</div>
       <div class="cmd">
-        <pre class="code"><code>node codescope/agent.mjs ask "谁调用了 xxx" --root &lt;dir&gt;</code></pre>
-        <button class="copy-btn" data-copy='node codescope/agent.mjs ask "谁调用了 xxx" --root <dir>'>复制</button>
+        <pre class="code"><code>node agent/agent.mjs ask "谁调用了 xxx" --root &lt;dir&gt;</code></pre>
+        <button class="copy-btn" data-copy='node agent/agent.mjs ask "谁调用了 xxx" --root <dir>'>复制</button>
       </div>
       <div class="cmd">
-        <pre class="code"><code>node codescope/agent.mjs refactor --root &lt;dir&gt; --apply</code></pre>
-        <button class="copy-btn" data-copy="node codescope/agent.mjs refactor --root <dir> --apply">复制</button>
+        <pre class="code"><code>node agent/agent.mjs refactor --root &lt;dir&gt; --apply</code></pre>
+        <button class="copy-btn" data-copy="node agent/agent.mjs refactor --root <dir> --apply">复制</button>
       </div>
       <div class="cmd">
-        <pre class="code"><code>node codescope/agent.mjs report --root &lt;dir&gt;</code></pre>
-        <button class="copy-btn" data-copy="node codescope/agent.mjs report --root <dir>">复制</button>
+        <pre class="code"><code>node agent/agent.mjs report --root &lt;dir&gt;</code></pre>
+        <button class="copy-btn" data-copy="node agent/agent.mjs report --root <dir>">复制</button>
       </div>
 
-      <p style="margin-top:14px" class="dim">完整说明见项目里的 <code>codescope/README.md</code>。</p>
+      <p style="margin-top:14px" class="dim">完整说明见项目里的 <code>agent/README.md</code>。</p>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    // 内嵌示例数据（由 `node codescope/agent.mjs export --root codescope/sample-project` 生成）
+    // 内嵌示例数据（由 `node agent/agent.mjs export --root agent/sample-project` 生成）
     const SAMPLE_DATA = {
   "tool": "codescope",
   "version": 1,
@@ -1413,8 +1413,8 @@
             <div class="tips">
               <p>· 在「符号」里搜索函数名，查看定义与源码片段</p>
               <p>· 在「重复代码」查看可自动提取的重复块</p>
-              <p>· CLI：<code>node codescope/agent.mjs refactor --root &lt;dir&gt; --apply</code> 一键重构</p>
-              <p>· 导出你自己的项目：<code>node codescope/agent.mjs export --root &lt;dir&gt; --out data.json</code>，再拖进本页面</p>
+              <p>· CLI：<code>node agent/agent.mjs refactor --root &lt;dir&gt; --apply</code> 一键重构</p>
+              <p>· 导出你自己的项目：<code>node agent/agent.mjs export --root &lt;dir&gt; --out data.json</code>，再拖进本页面</p>
             </div>
           </div>
         </div>`;
@@ -1572,7 +1572,7 @@
         })
         .join('');
       $('#panel-duplicates').innerHTML = `
-        <div class="hint-line">可用 <code>node codescope/agent.mjs refactor --root &lt;dir&gt; --apply</code> 自动提取为函数（默认先预览）。</div>
+        <div class="hint-line">可用 <code>node agent/agent.mjs refactor --root &lt;dir&gt; --apply</code> 自动提取为函数（默认先预览）。</div>
         ${cards}`;
     }
 

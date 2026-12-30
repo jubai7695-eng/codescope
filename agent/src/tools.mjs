@@ -225,7 +225,7 @@ export const TOOLS = {
         lines.push('出现位置：' + group.occurrences.map((o) => `${group.file}:${o.startLine}-${o.endLine}`).join('、'));
         lines.push('');
       });
-      lines.push('可运行 `node codescope/agent.mjs refactor --root <dir>` 预览自动提取，加 `--apply` 应用。');
+      lines.push('可运行 `node agent/agent.mjs refactor --root <dir>` 预览自动提取，加 `--apply` 应用。');
       return ok(lines.join('\n'), groups);
     },
   },

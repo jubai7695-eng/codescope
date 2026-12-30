@@ -17,23 +17,23 @@ description: Explore a codebase with CodeScope. Index a repo, search symbols, tr
 ## Workflow
 
 1. 确定仓库根目录（默认当前目录，可用 `--root <dir>` 指定）。
-2. 建立或刷新索引：`node codescope/agent.mjs index --root <dir>`
+2. 建立或刷新索引：`node agent/agent.mjs index --root <dir>`
 3. 用 `ask` 让 agent 规划并调用工具：
-   - `node codescope/agent.mjs ask "<问题>" --root <dir>`
-4. 需要整体报告时：`node codescope/agent.mjs report --root <dir>`
+   - `node agent/agent.mjs ask "<问题>" --root <dir>`
+4. 需要整体报告时：`node agent/agent.mjs report --root <dir>`
 5. 根据 agent 输出的工具结果，用简洁中文向用户转述，并附上关键文件与行号。
 
 ## Command cheatsheet
 
 | 目的 | 命令 |
 | --- | --- |
-| 建索引（增量） | `node codescope/agent.mjs index --root .` |
-| 强制重建 | `node codescope/agent.mjs index --root . --force` |
-| 单次提问 | `node codescope/agent.mjs ask "谁调用了 calculate_restock" --root .` |
-| 生成报告 | `node codescope/agent.mjs report --root .` |
-| 交互探索 | `node codescope/agent.mjs explore --root .` |
-| 重复代码预览 | `node codescope/agent.mjs refactor --root .` |
-| 应用自动重构 | `node codescope/agent.mjs refactor --root . --apply` |
+| 建索引（增量） | `node agent/agent.mjs index --root .` |
+| 强制重建 | `node agent/agent.mjs index --root . --force` |
+| 单次提问 | `node agent/agent.mjs ask "谁调用了 calculate_restock" --root .` |
+| 生成报告 | `node agent/agent.mjs report --root .` |
+| 交互探索 | `node agent/agent.mjs explore --root .` |
+| 重复代码预览 | `node agent/agent.mjs refactor --root .` |
+| 应用自动重构 | `node agent/agent.mjs refactor --root . --apply` |
 
 ## 提问示例
 

@@ -70,23 +70,23 @@ function printHelp() {
   console.log(`CodeScope Agent —— 代码库分析智能体
 
 用法:
-  node codescope/agent.mjs index   [--root <dir>] [--force]        建立/更新索引
-  node codescope/agent.mjs ask     "<问题>" [--root <dir>] [--llm]  分析并回答问题
-  node codescope/agent.mjs report  [--root <dir>] [--out <file>]    生成 Markdown 分析报告
-  node codescope/agent.mjs explore [--root <dir>] [--llm]           进入交互模式
-  node codescope/agent.mjs refactor [--root <dir>] [--min-lines N] [--name <fn>] [--file <path>] [--apply]
+  node agent/agent.mjs index   [--root <dir>] [--force]        建立/更新索引
+  node agent/agent.mjs ask     "<问题>" [--root <dir>] [--llm]  分析并回答问题
+  node agent/agent.mjs report  [--root <dir>] [--out <file>]    生成 Markdown 分析报告
+  node agent/agent.mjs explore [--root <dir>] [--llm]           进入交互模式
+  node agent/agent.mjs refactor [--root <dir>] [--min-lines N] [--name <fn>] [--file <path>] [--apply]
                                                                      自动重构：识别重复代码并提取为函数
                                                                      （默认只预览，加 --apply 才修改文件）
-  node codescope/agent.mjs export  [--root <dir>] [--out <file>]    导出 Dashboard 数据 JSON（给 codescope-app 使用）
+  node agent/agent.mjs export  [--root <dir>] [--out <file>]    导出 Dashboard 数据 JSON（给 app 看板使用）
 
 示例:
-  node codescope/agent.mjs index --root codescope/sample-project
-  node codescope/agent.mjs ask "谁调用了 calculate_restock" --root codescope/sample-project
-  node codescope/agent.mjs ask "模块依赖图" --root codescope/sample-project
-  node codescope/agent.mjs report --root codescope/sample-project
-  node codescope/agent.mjs refactor --root codescope/sample-project
-  node codescope/agent.mjs refactor --root codescope/sample-project --apply
-  node codescope/agent.mjs export --root codescope/sample-project --out codescope-app/data.json
+  node agent/agent.mjs index --root agent/sample-project
+  node agent/agent.mjs ask "谁调用了 calculate_restock" --root agent/sample-project
+  node agent/agent.mjs ask "模块依赖图" --root agent/sample-project
+  node agent/agent.mjs report --root agent/sample-project
+  node agent/agent.mjs refactor --root agent/sample-project
+  node agent/agent.mjs refactor --root agent/sample-project --apply
+  node agent/agent.mjs export --root agent/sample-project --out app/data.json
 
 环境变量（仅 --llm 时可选）:
   CODESCOPE_API_KEY / OPENAI_API_KEY   大模型 API Key
@@ -422,7 +422,7 @@ function exportCommand(argv) {
   console.log(
     `  ${C.dim}${data.symbols.length} 个符号 · ${data.duplicates.length} 组重复块 · ${data.todos.length} 条 TODO${C.reset}`
   );
-  console.log(`\n下一步：打开 codescope-app/index.html，点击“导入 data.json”或把文件拖进页面。`);
+  console.log(`\n下一步：打开 app/index.html，点击“导入 data.json”或把文件拖进页面。`);
   return outFile;
 }
 
@@ -518,7 +518,7 @@ async function main() {
     const { flags, positional } = parseArgs(rest);
     const question = positional.join(' ').trim();
     if (!question) {
-      console.error('请提供问题，例如：node codescope/agent.mjs ask "谁调用了 calculate_restock"');
+      console.error('请提供问题，例如：node agent/agent.mjs ask "谁调用了 calculate_restock"');
       process.exitCode = 1;
       return;
     }

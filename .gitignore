@@ -5,7 +5,7 @@ __pycache__/
 
 # CodeScope 生成物
 .codescope/
-codescope/reports/
+agent/reports/
 *.log
 
 # 与仓库无关的本地文件

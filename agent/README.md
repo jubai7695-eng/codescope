@@ -19,15 +19,15 @@
 
 | 目录 | 说明 |
 | --- | --- |
-| `codescope/`（本目录） | **Agent**：CLI 智能体 `agent.mjs` + 分析内核 `src/` + 单元测试 `tests/` |
-| `codescope/sample-project/` | 演示仓库（Python + JS 混合小库存系统，内置重复代码 / 复杂度热点 / TODO，用来体验全部功能） |
-| `codescope-app/index.html` | **Dashboard 看板**：单文件 Web App，双击即可打开；已内嵌示例数据 |
-| `codescope-app/data.json` | 看板的数据文件（由 `agent.mjs export` 生成） |
-| `.trae/skills/code-explorer/SKILL.md` | **AI Skill**：告诉 Trae 里的 AI 何时、怎么调用 CodeScope（保持 `codescope/` 在工作区根目录即可） |
+| `agent/`（本目录） | **Agent**：CLI 智能体 `agent.mjs` + 分析内核 `src/` + 单元测试 `tests/` |
+| `agent/sample-project/` | 演示仓库（Python + JS 混合小库存系统，内置重复代码 / 复杂度热点 / TODO，用来体验全部功能） |
+| `app/index.html` | **Dashboard 看板**：单文件 Web App，双击即可打开；已内嵌示例数据 |
+| `app/data.json` | 看板的数据文件（由 `agent.mjs export` 生成） |
+| `skill/code-explorer/SKILL.md` | **AI Skill**：告诉 Trae 里的 AI 何时、怎么调用 CodeScope（把 `skill/code-explorer/` 复制到 Trae 的 `.trae/skills/` 或全局 `~/.trae-cn/skills/` 即可启用） |
 
 ## 快速开始
 
-在本目录（`codescope/`）下运行：
+在本目录（`agent/`）下运行：
 
 ```bash
 # 1. 建索引（增量，第二次起很快）
@@ -52,23 +52,23 @@ node agent.mjs refactor --root sample-project
 node agent.mjs refactor --root sample-project --apply
 
 # 6. 导出数据给 Web 看板
-node agent.mjs export --root sample-project --out ../codescope-app/data.json
+node agent.mjs export --root sample-project --out ../app/data.json
 
 # 7. 跑单元测试
 node --test
 ```
 
-Web 看板：直接双击打开 `../codescope-app/index.html`，或点击页面右上角「导入 data.json」/ 把 data.json 拖进页面，查看自己的项目。
+Web 看板：直接双击打开 `../app/index.html`，或点击页面右上角「导入 data.json」/ 把 data.json 拖进页面，查看自己的项目。
 
 ## 分析你自己的项目
 
 把 `--root` 换成你的仓库路径即可：
 
 ```bash
-node codescope/agent.mjs index --root /path/to/your-repo
-node codescope/agent.mjs ask "谁调用了 某函数" --root /path/to/your-repo
-node codescope/agent.mjs report --root /path/to/your-repo
-node codescope/agent.mjs export --root /path/to/your-repo --out data.json
+node agent/agent.mjs index --root /path/to/your-repo
+node agent/agent.mjs ask "谁调用了 某函数" --root /path/to/your-repo
+node agent/agent.mjs report --root /path/to/your-repo
+node agent/agent.mjs export --root /path/to/your-repo --out data.json
 ```
 
 索引保存在 `<root>/.codescope/index.json`，按文件 mtime + size 增量更新；仓库被移动或复制到新路径时会自动重建索引。
@@ -116,7 +116,7 @@ node codescope/agent.mjs export --root /path/to/your-repo --out data.json
 
 默认**只预览不改文件**，加 `--apply` 才写入。目前只处理**同一文件内**的重复块（跨文件重复只报告不自动提取）。
 
-## 可视化看板（codescope-app）
+## 可视化看板（app）
 
 - 概览：KPI 卡片（文件数 / 行数 / 符号数 / 平均圈复杂度）、语言分布、被调用最多的函数、大文件 Top
 - 符号：搜索 + 类型筛选 + 点击查看定义位置、参数、复杂度、代码片段
@@ -140,7 +140,7 @@ node agent.mjs ask "帮我看看这个项目哪里有问题" --root sample-proje
 ## 目录结构
 
 ```
-codescope/
+agent/
 ├── agent.mjs            # CLI 入口：index / ask / report / explore / refactor / export
 ├── package.json
 ├── src/
@@ -171,7 +171,7 @@ codescope/
 ## 测试
 
 ```bash
-cd codescope
+cd agent
 node --test
 ```
 
