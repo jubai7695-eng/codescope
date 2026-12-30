@@ -1,0 +1,898 @@
+{
+  "tool": "codescope",
+  "version": 1,
+  "generatedAt": "2026-12-30T04:44:53.464Z",
+  "project": "sample-project",
+  "overview": {
+    "stats": {
+      "files": 12,
+      "skipped": 1,
+      "lines": 342,
+      "symbols": 35,
+      "languages": {
+        "python": 11,
+        "javascript": 1
+      }
+    },
+    "functions": 33,
+    "classes": 2,
+    "avgComplexity": 2.58,
+    "maxComplexity": 8,
+    "generatedAt": "2026-12-30T04:40:08.382Z"
+  },
+  "symbols": [
+    {
+      "name": "__init__",
+      "kind": "method",
+      "startLine": 16,
+      "endLine": 17,
+      "lines": 2,
+      "params": [
+        "self"
+      ],
+      "exported": false,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def __init__(self):\n        self.items = {}"
+    },
+    {
+      "name": "apply_discount",
+      "kind": "function",
+      "startLine": 26,
+      "endLine": 32,
+      "lines": 7,
+      "params": [
+        "price_cents",
+        "rate"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def apply_discount(price_cents, rate):\n    \"\"\"按折扣率计算折后价格（分）。\"\"\"\n    if rate < 0 or rate > 1:\n        raise ValueError(\"折扣率必须在 0 到 1 之间\")\n    if rate == 1:\n        return price_cents\n    return int(price_cents * rate)"
+    },
+    {
+      "name": "build_full_rows",
+      "kind": "function",
+      "startLine": 18,
+      "endLine": 27,
+      "lines": 10,
+      "params": [
+        "items"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "code": "def build_full_rows(items):\n    \"\"\"全部有货商品的 CSV 行。\"\"\"\n    rows = []\n    for item in items:\n        if item.quantity > 0:\n            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)\n    return \"full\", rows"
+    },
+    {
+      "name": "build_low_stock_rows",
+      "kind": "function",
+      "startLine": 6,
+      "endLine": 15,
+      "lines": 10,
+      "params": [
+        "items"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "code": "def build_low_stock_rows(items):\n    \"\"\"低库存商品的 CSV 行。\"\"\"\n    rows = []\n    for item in items:\n        if item.quantity <= LOW_STOCK_THRESHOLD:\n            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)\n    return \"low_stock\", rows"
+    },
+    {
+      "name": "build_missing_rows",
+      "kind": "function",
+      "startLine": 30,
+      "endLine": 39,
+      "lines": 10,
+      "params": [
+        "items"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "code": "def build_missing_rows(items):\n    \"\"\"缺货商品的 CSV 行。\"\"\"\n    rows = []\n    for item in items:\n        if item.quantity == 0:\n            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)\n    return \"missing\", rows"
+    },
+    {
+      "name": "build_report",
+      "kind": "function",
+      "startLine": 52,
+      "endLine": 61,
+      "lines": 10,
+      "params": [],
+      "exported": true,
+      "complexity": 5,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def build_report():\n    \"\"\"生成库存报告摘要。\"\"\"\n    items = service.list_all()\n    low = [item for item in items if item.quantity <= LOW_STOCK_THRESHOLD]\n    total_value = sum(item.price_cents * item.quantity for item in items)\n    return {\n        \"items\": len(items),\n        \"low_stock\": [item.sku for item in low],\n        \"value\": format_price(total_value),\n    }"
+    },
+    {
+      "name": "calculate_restock",
+      "kind": "function",
+      "startLine": 15,
+      "endLine": 23,
+      "lines": 9,
+      "params": [
+        "item"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def calculate_restock(item):\n    \"\"\"计算某个商品的补货数量。\"\"\"\n    if item.quantity >= LOW_STOCK_THRESHOLD:\n        return 0\n    need = LOW_STOCK_THRESHOLD * 2 - item.quantity\n    if need > 100:\n        # HACK: 大额补货暂不区分供应商\n        need = 100\n    return need"
+    },
+    {
+      "name": "create_item",
+      "kind": "function",
+      "startLine": 10,
+      "endLine": 13,
+      "lines": 4,
+      "params": [
+        "sku",
+        "name",
+        "price_cents",
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def create_item(sku, name, price_cents, quantity):\n    \"\"\"创建商品并写入库存服务。\"\"\"\n    item = Item(sku=sku, name=name, price_cents=price_cents, quantity=quantity)\n    return service.save(item)"
+    },
+    {
+      "name": "create_order",
+      "kind": "function",
+      "startLine": 31,
+      "endLine": 34,
+      "lines": 4,
+      "params": [
+        "order_lines"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def create_order(order_lines):\n    \"\"\"处理一张订单。\"\"\"\n    result = process_order(service, order_lines)\n    return result"
+    },
+    {
+      "name": "decorator",
+      "kind": "function",
+      "startLine": 35,
+      "endLine": 45,
+      "lines": 11,
+      "params": [
+        "func"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "    def decorator(func):\n        def wrapper(*args, **kwargs):\n            last_error = None\n            for _ in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except Exception as err:\n                    last_error = err\n            raise last_error\n\n        return wrapper"
+    },
+    {
+      "name": "find",
+      "kind": "method",
+      "startLine": 23,
+      "endLine": 28,
+      "lines": 6,
+      "params": [
+        "self",
+        "sku"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def find(self, sku):\n        \"\"\"按 SKU 查找商品，找不到返回 None。\"\"\"\n        item = self.items.get(sku)\n        if item is None:\n            return None\n        return item"
+    },
+    {
+      "name": "format_price",
+      "kind": "function",
+      "startLine": 5,
+      "endLine": 10,
+      "lines": 6,
+      "params": [
+        "cents",
+        "currency=DEFAULT_CURRENCY"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def format_price(cents, currency=DEFAULT_CURRENCY):\n    \"\"\"把以分为单位的整数格式化成价格字符串。\"\"\"\n    if cents < 0:\n        cents = 0\n    yuan = cents / 100\n    return f\"{yuan:.2f} {currency}\""
+    },
+    {
+      "name": "formatCurrency",
+      "kind": "function",
+      "startLine": 3,
+      "endLine": 6,
+      "lines": 4,
+      "params": [
+        "cents",
+        "currency = '   '"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "web/format.js",
+      "language": "javascript",
+      "code": "export function formatCurrency(cents, currency = 'CNY') {\n  if (cents < 0) return '0.00 ' + currency;\n  return (cents / 100).toFixed(2) + ' ' + currency;\n}"
+    },
+    {
+      "name": "import_items",
+      "kind": "function",
+      "startLine": 37,
+      "endLine": 49,
+      "lines": 13,
+      "params": [
+        "csv_text"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def import_items(csv_text):\n    \"\"\"从 CSV 文本批量导入商品。\"\"\"\n    created = 0\n    for line in csv_text.splitlines():\n        parts = parse_csv_line(line)\n        if len(parts) < 4:\n            continue\n        try:\n            create_item(parts[0], parts[1], int(parts[2]), int(parts[3]))\n            created += 1\n        except ValueError:\n            send_alert(f\"跳过非法行: {line}\")\n    return created"
+    },
+    {
+      "name": "is_low_stock",
+      "kind": "function",
+      "startLine": 8,
+      "endLine": 10,
+      "lines": 3,
+      "params": [
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/core/config.py",
+      "language": "python",
+      "code": "def is_low_stock(quantity):\n    \"\"\"库存是否低于预警阈值。\"\"\"\n    return quantity <= LOW_STOCK_THRESHOLD"
+    },
+    {
+      "name": "Item",
+      "kind": "class",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": 5,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "class Item:\n    sku: str\n    name: str\n    price_cents: int\n    quantity: int"
+    },
+    {
+      "name": "list_all",
+      "kind": "method",
+      "startLine": 19,
+      "endLine": 21,
+      "lines": 3,
+      "params": [
+        "self"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def list_all(self):\n        \"\"\"返回全部商品。\"\"\"\n        return list(self.items.values())"
+    },
+    {
+      "name": "list_items",
+      "kind": "function",
+      "startLine": 16,
+      "endLine": 28,
+      "lines": 13,
+      "params": [],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def list_items():\n    \"\"\"返回全部商品及补货提示。\"\"\"\n    rows = []\n    for item in service.list_all():\n        hint = calculate_restock(item)\n        rows.append({\n            \"sku\": item.sku,\n            \"name\": item.name,\n            \"price\": format_price(item.price_cents),\n            \"quantity\": item.quantity,\n            \"restock\": hint,\n        })\n    return rows"
+    },
+    {
+      "name": "make_item",
+      "kind": "function",
+      "startLine": 6,
+      "endLine": 7,
+      "lines": 2,
+      "params": [
+        "quantity=1",
+        "price_cents=1000"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def make_item(quantity=1, price_cents=1000):\n    return Item(sku=\"A1\", name=\"铅笔\", price_cents=price_cents, quantity=quantity)"
+    },
+    {
+      "name": "parse_csv_line",
+      "kind": "function",
+      "startLine": 13,
+      "endLine": 22,
+      "lines": 10,
+      "params": [
+        "line"
+      ],
+      "exported": true,
+      "complexity": 5,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def parse_csv_line(line):\n    \"\"\"解析一行 CSV，返回去掉首尾空白的非空字段列表。\"\"\"\n    if not line or not line.strip():\n        return []\n    parts = []\n    for raw in line.split(\",\"):\n        value = raw.strip()\n        if value:\n            parts.append(value)\n    return parts"
+    },
+    {
+      "name": "process_order",
+      "kind": "function",
+      "startLine": 46,
+      "endLine": 68,
+      "lines": 23,
+      "params": [
+        "service",
+        "order_lines"
+      ],
+      "exported": true,
+      "complexity": 8,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def process_order(service, order_lines):\n    \"\"\"处理订单：校验、扣库存、算价并给出补货建议。\"\"\"\n    total_cents = 0\n    restock_hints = []\n    for sku, quantity, discount in order_lines:\n        item = service.find(sku)\n        if item is None:\n            continue\n        ok, message = reserve_stock(item, quantity)\n        if not ok:\n            send_alert(f\"订单失败: {sku} {message}\")\n            continue\n        if discount > 0 and discount < 1:\n            price = apply_discount(item.price_cents, discount)\n        else:\n            price = item.price_cents\n        total_cents += price * quantity\n        if item.quantity <= LOW_STOCK_THRESHOLD:\n            hint = calculate_restock(item)\n            if hint > 0:\n                restock_hints.append((sku, hint))\n    print(\"订单总额:\", format_price(total_cents))\n    return {\"total\": format_price(total_cents), \"restock\": restock_hints}"
+    },
+    {
+      "name": "renderOrderRow",
+      "kind": "function",
+      "startLine": 8,
+      "endLine": 15,
+      "lines": 8,
+      "params": [
+        "item",
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "web/format.js",
+      "language": "javascript",
+      "code": "export function renderOrderRow(item, quantity) {\n  const subtotal = item.price_cents * quantity;\n  if (quantity <= 0) {\n    // TODO: 负数量提示需要统一文案\n    return '<tr><td colspan=\"3\">无效数量</td></tr>';\n  }\n  return `<tr><td>${item.name}</td><td>${quantity}</td><td>${formatCurrency(subtotal)}</td></tr>`;\n}"
+    },
+    {
+      "name": "reserve_stock",
+      "kind": "function",
+      "startLine": 35,
+      "endLine": 43,
+      "lines": 9,
+      "params": [
+        "item",
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def reserve_stock(item, quantity):\n    \"\"\"预占库存：先校验数量，再扣减。\"\"\"\n    ok, message = verify_quantity(quantity)\n    if not ok:\n        return False, message\n    if item.quantity < quantity:\n        return False, \"库存不足\"\n    item.quantity -= quantity\n    return True, \"\""
+    },
+    {
+      "name": "retry",
+      "kind": "function",
+      "startLine": 32,
+      "endLine": 47,
+      "lines": 16,
+      "params": [
+        "times=3"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def retry(times=3):\n    \"\"\"简单的重试装饰器。\"\"\"\n\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            last_error = None\n            for _ in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except Exception as err:\n                    last_error = err\n            raise last_error\n\n        return wrapper\n\n    return decorator"
+    },
+    {
+      "name": "save",
+      "kind": "method",
+      "startLine": 39,
+      "endLine": 42,
+      "lines": 4,
+      "params": [
+        "self",
+        "item"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def save(self, item):\n        \"\"\"保存（新增或覆盖）商品。\"\"\"\n        self.items[item.sku] = item\n        return item"
+    },
+    {
+      "name": "send_alert",
+      "kind": "function",
+      "startLine": 25,
+      "endLine": 29,
+      "lines": 5,
+      "params": [
+        "message"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def send_alert(message):\n    \"\"\"发送告警（示例中用打印代替）。\"\"\"\n    # FIXME: 接入真实的消息队列\n    print(\"[ALERT]\", message)\n    return True"
+    },
+    {
+      "name": "StockService",
+      "kind": "class",
+      "startLine": 13,
+      "endLine": 42,
+      "lines": 30,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "class StockService:\n    \"\"\"内存版库存服务，负责 Item 的增删改查。\"\"\"\n\n    def __init__(self):\n        self.items = {}\n\n    def list_all(self):\n        \"\"\"返回全部商品。\"\"\"\n        return list(self.items.values())\n\n    def find(self, sku):\n        \"\"\"按 SKU 查找商品，找不到返回 None。\"\"\"\n        item = self.items.get(sku)\n        if item is None:\n            return None\n        return item\n\n    def update_qty(self, sku, delta):\n        \"\"\"增减库存数量。\"\"\"\n        item = self.find(sku)\n        if item is None:\n            return False\n        # TODO: 并发写入时这里缺少锁保护\n        item.quantity += delta\n        return True\n\n    def save(self, item):\n        \"\"\"保存（新增或覆盖）商品。\"\"\"\n        self.items[item.sku] = item\n        return item"
+    },
+    {
+      "name": "summarizeOrders",
+      "kind": "function",
+      "startLine": 17,
+      "endLine": 24,
+      "lines": 8,
+      "params": [
+        "orders"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "web/format.js",
+      "language": "javascript",
+      "code": "export function summarizeOrders(orders) {\n  let total = 0;\n  for (const order of orders) {\n    if (!order || !order.quantity) continue;\n    total += order.price_cents * order.quantity;\n  }\n  return formatCurrency(total);\n}"
+    },
+    {
+      "name": "test_apply_discount_rejects_bad_rate",
+      "kind": "function",
+      "startLine": 30,
+      "endLine": 35,
+      "lines": 6,
+      "params": [],
+      "exported": true,
+      "complexity": 2,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_apply_discount_rejects_bad_rate():\n    try:\n        apply_discount(1000, 2)\n        assert False\n    except ValueError:\n        assert True"
+    },
+    {
+      "name": "test_calculate_restock",
+      "kind": "function",
+      "startLine": 10,
+      "endLine": 12,
+      "lines": 3,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_calculate_restock():\n    item = make_item(quantity=2)\n    assert calculate_restock(item) > 0"
+    },
+    {
+      "name": "test_process_order",
+      "kind": "function",
+      "startLine": 22,
+      "endLine": 27,
+      "lines": 6,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_process_order():\n    service = StockService()\n    service.save(make_item(quantity=10))\n    # TODO: 增加折扣分支的用例\n    result = process_order(service, [(\"A1\", 2, 1)])\n    assert \"total\" in result"
+    },
+    {
+      "name": "test_reserve_stock_ok",
+      "kind": "function",
+      "startLine": 15,
+      "endLine": 19,
+      "lines": 5,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_reserve_stock_ok():\n    item = make_item(quantity=5)\n    ok, _ = reserve_stock(item, 3)\n    assert ok is True\n    assert item.quantity == 2"
+    },
+    {
+      "name": "update_qty",
+      "kind": "method",
+      "startLine": 30,
+      "endLine": 37,
+      "lines": 8,
+      "params": [
+        "self",
+        "sku",
+        "delta"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def update_qty(self, sku, delta):\n        \"\"\"增减库存数量。\"\"\"\n        item = self.find(sku)\n        if item is None:\n            return False\n        # TODO: 并发写入时这里缺少锁保护\n        item.quantity += delta\n        return True"
+    },
+    {
+      "name": "verify_quantity",
+      "kind": "function",
+      "startLine": 6,
+      "endLine": 12,
+      "lines": 7,
+      "params": [
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def verify_quantity(quantity):\n    \"\"\"校验数量是否合法，返回 (是否合法, 错误提示)。\"\"\"\n    if not isinstance(quantity, int):\n        return False, \"数量必须是整数\"\n    if quantity < 0:\n        return False, \"数量不能为负数\"\n    return True, \"\""
+    },
+    {
+      "name": "wrapper",
+      "kind": "function",
+      "startLine": 36,
+      "endLine": 43,
+      "lines": 8,
+      "params": [
+        "*args",
+        "**kwargs"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "        def wrapper(*args, **kwargs):\n            last_error = None\n            for _ in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except Exception as err:\n                    last_error = err\n            raise last_error"
+    }
+  ],
+  "hotspots": {
+    "byComplexity": [
+      {
+        "name": "process_order",
+        "kind": "function",
+        "startLine": 46,
+        "endLine": 68,
+        "lines": 23,
+        "params": [
+          "service",
+          "order_lines"
+        ],
+        "exported": true,
+        "complexity": 8,
+        "file": "app/services/stock.py",
+        "language": "python"
+      },
+      {
+        "name": "build_report",
+        "kind": "function",
+        "startLine": 52,
+        "endLine": 61,
+        "lines": 10,
+        "params": [],
+        "exported": true,
+        "complexity": 5,
+        "file": "app/main.py",
+        "language": "python"
+      },
+      {
+        "name": "parse_csv_line",
+        "kind": "function",
+        "startLine": 13,
+        "endLine": 22,
+        "lines": 10,
+        "params": [
+          "line"
+        ],
+        "exported": true,
+        "complexity": 5,
+        "file": "app/utils/helpers.py",
+        "language": "python"
+      },
+      {
+        "name": "import_items",
+        "kind": "function",
+        "startLine": 37,
+        "endLine": 49,
+        "lines": 13,
+        "params": [
+          "csv_text"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/main.py",
+        "language": "python"
+      },
+      {
+        "name": "build_full_rows",
+        "kind": "function",
+        "startLine": 18,
+        "endLine": 27,
+        "lines": 10,
+        "params": [
+          "items"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/reporting.py",
+        "language": "python"
+      },
+      {
+        "name": "build_low_stock_rows",
+        "kind": "function",
+        "startLine": 6,
+        "endLine": 15,
+        "lines": 10,
+        "params": [
+          "items"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/reporting.py",
+        "language": "python"
+      },
+      {
+        "name": "build_missing_rows",
+        "kind": "function",
+        "startLine": 30,
+        "endLine": 39,
+        "lines": 10,
+        "params": [
+          "items"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/reporting.py",
+        "language": "python"
+      },
+      {
+        "name": "summarizeOrders",
+        "kind": "function",
+        "startLine": 17,
+        "endLine": 24,
+        "lines": 8,
+        "params": [
+          "orders"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "web/format.js",
+        "language": "javascript"
+      },
+      {
+        "name": "apply_discount",
+        "kind": "function",
+        "startLine": 26,
+        "endLine": 32,
+        "lines": 7,
+        "params": [
+          "price_cents",
+          "rate"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/stock.py",
+        "language": "python"
+      },
+      {
+        "name": "retry",
+        "kind": "function",
+        "startLine": 32,
+        "endLine": 47,
+        "lines": 16,
+        "params": [
+          "times=3"
+        ],
+        "exported": true,
+        "complexity": 3,
+        "file": "app/utils/helpers.py",
+        "language": "python"
+      }
+    ],
+    "filesByLines": [
+      {
+        "file": "app/services/stock.py",
+        "lines": 69,
+        "language": "python",
+        "symbols": 5
+      },
+      {
+        "file": "app/main.py",
+        "lines": 62,
+        "language": "python",
+        "symbols": 5
+      },
+      {
+        "file": "app/utils/helpers.py",
+        "lines": 48,
+        "language": "python",
+        "symbols": 6
+      },
+      {
+        "file": "app/models.py",
+        "lines": 43,
+        "language": "python",
+        "symbols": 7
+      },
+      {
+        "file": "app/services/reporting.py",
+        "lines": 40,
+        "language": "python",
+        "symbols": 3
+      },
+      {
+        "file": "tests/test_stock.py",
+        "lines": 36,
+        "language": "python",
+        "symbols": 5
+      },
+      {
+        "file": "web/format.js",
+        "lines": 25,
+        "language": "javascript",
+        "symbols": 3
+      },
+      {
+        "file": "app/core/config.py",
+        "lines": 11,
+        "language": "python",
+        "symbols": 1
+      },
+      {
+        "file": "app/__init__.py",
+        "lines": 2,
+        "language": "python",
+        "symbols": 0
+      },
+      {
+        "file": "app/core/__init__.py",
+        "lines": 2,
+        "language": "python",
+        "symbols": 0
+      }
+    ]
+  },
+  "duplicates": [
+    {
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "length": 4,
+      "normLines": [
+        "label = item.name or item.sku",
+        "price = format_price(item.price_cents)",
+        "row = f\"{item.sku},{label},{item.quantity},{price}\"",
+        "rows.append(row)"
+      ],
+      "occurrences": [
+        {
+          "startLine": 11,
+          "endLine": 14
+        },
+        {
+          "startLine": 23,
+          "endLine": 26
+        },
+        {
+          "startLine": 35,
+          "endLine": 38
+        }
+      ],
+      "sampleCode": "            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)"
+    }
+  ],
+  "todos": [
+    {
+      "file": "app/models.py",
+      "line": 35,
+      "tag": "TODO",
+      "text": "并发写入时这里缺少锁保护"
+    },
+    {
+      "file": "app/services/stock.py",
+      "line": 21,
+      "tag": "HACK",
+      "text": "大额补货暂不区分供应商"
+    },
+    {
+      "file": "app/utils/helpers.py",
+      "line": 27,
+      "tag": "FIXME",
+      "text": "接入真实的消息队列"
+    },
+    {
+      "file": "tests/test_stock.py",
+      "line": 25,
+      "tag": "TODO",
+      "text": "增加折扣分支的用例"
+    },
+    {
+      "file": "web/format.js",
+      "line": 11,
+      "tag": "TODO",
+      "text": "负数量提示需要统一文案"
+    }
+  ],
+  "moduleGraph": {
+    "nodes": [
+      "app",
+      "app/core",
+      "app/services",
+      "app/utils",
+      "tests"
+    ],
+    "edges": [
+      {
+        "from": "app/services",
+        "to": "app/core"
+      },
+      {
+        "from": "app/services",
+        "to": "app/utils"
+      },
+      {
+        "from": "app/utils",
+        "to": "app/core"
+      },
+      {
+        "from": "app",
+        "to": "app/core"
+      },
+      {
+        "from": "app",
+        "to": "app/services"
+      },
+      {
+        "from": "app",
+        "to": "app/utils"
+      },
+      {
+        "from": "tests",
+        "to": "app"
+      },
+      {
+        "from": "tests",
+        "to": "app/services"
+      }
+    ],
+    "external": [
+      {
+        "name": "dataclasses",
+        "count": 1
+      }
+    ]
+  },
+  "mostReferenced": [
+    {
+      "name": "format_price",
+      "callers": 6
+    },
+    {
+      "name": "calculate_restock",
+      "callers": 3
+    },
+    {
+      "name": "make_item",
+      "callers": 3
+    },
+    {
+      "name": "apply_discount",
+      "callers": 2
+    },
+    {
+      "name": "find",
+      "callers": 2
+    },
+    {
+      "name": "list_all",
+      "callers": 2
+    },
+    {
+      "name": "process_order",
+      "callers": 2
+    },
+    {
+      "name": "reserve_stock",
+      "callers": 2
+    }
+  ]
+}

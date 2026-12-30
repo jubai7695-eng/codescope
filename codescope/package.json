@@ -1,0 +1,17 @@
+{
+  "name": "codescope",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CodeScope：代码库分析 Agent（符号索引 / 引用查询 / 调用图 / 影响分析 / 依赖图 / 报告）",
+  "bin": {
+    "codescope": "agent.mjs"
+  },
+  "scripts": {
+    "start": "node agent.mjs --help",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeScope Dashboard</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(255, 255, 255, 0.045);
+    --panel2: rgba(255, 255, 255, 0.07);
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #e8ecf8;
+    --muted: #8b96b8;
+    --accent: #5b8cff;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --cyan: #22d3ee;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% -8%, #16255f 0%, transparent 42%),
+      radial-gradient(circle at 92% 4%, #3b1a7a 0%, transparent 38%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+  }
+
+  code, .mono { font-family: var(--mono); }
+  .dim { color: var(--muted); }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(7, 11, 20, 0.7);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px;
+    display: grid; place-items: center;
+    font-family: var(--mono); font-size: 14px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 8px 24px -8px rgba(91, 140, 255, 0.8);
+  }
+  .brand-name { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .project-badge {
+    font-family: var(--mono); font-size: 12px; color: #c7d2ff;
+    padding: 5px 12px; border-radius: 99px;
+    background: rgba(91, 140, 255, 0.16); border: 1px solid rgba(91, 140, 255, 0.35);
+  }
+  .btn {
+    font: inherit; color: var(--text); cursor: pointer;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px;
+    transition: background 0.2s, border-color 0.2s, transform 0.12s;
+  }
+  .btn:hover { background: var(--panel2); }
+  .btn:active { transform: scale(0.97); }
+  .btn.ghost { font-size: 13px; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); }
+
+  /* ---------- 主体 ---------- */
+  .app { max-width: 1180px; margin: 0 auto; padding: 22px 24px 48px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi {
+    padding: 16px 18px; border-radius: 16px;
+    background: var(--panel); border: 1px solid var(--border);
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-value { font-size: 28px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .tab {
+    font: inherit; color: var(--muted); cursor: pointer;
+    background: none; border: none; padding: 10px 14px;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px 20px; margin-bottom: 14px;
+  }
+  .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 14px; color: #dbe4ff; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-2 .card { margin-bottom: 0; }
+  .empty { color: var(--muted); font-size: 13px; padding: 18px 0; text-align: center; }
+  .hint-line { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+  /* ---------- 横向条 ---------- */
+  .hbar-row { display: grid; grid-template-columns: 88px 1fr 92px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .hbar-label { font-family: var(--mono); font-size: 12px; color: #c7d2ff; }
+  .hbar-track { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+  .hbar-track.small { height: 6px; }
+  .hbar-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+  .hbar-val { font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
+  .bar-low { background: linear-gradient(90deg, #10b981, #34d399); }
+  .bar-mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bar-high { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+  .rank-row { display: grid; grid-template-columns: 20px 150px 1fr 96px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .rank-no { color: var(--muted); font-size: 12px; text-align: center; }
+  .rank-row .name { font-size: 12px; color: #dbe4ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .file-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.06); font-size: 12px; }
+  .file-row:last-child { border-bottom: none; }
+  .file-row .mono { color: #c7d2ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-row .dim { white-space: nowrap; }
+
+  .tips p { font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .tips code { font-size: 12px; color: #c7d2ff; background: rgba(255, 255, 255, 0.06); padding: 1px 6px; border-radius: 5px; }
+
+  /* ---------- 符号 ---------- */
+  .symbols-layout { display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: start; }
+  .sym-side {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    max-height: 640px;
+  }
+  .search {
+    font: inherit; font-size: 13px; color: var(--text);
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+    outline: none;
+  }
+  .search:focus { border-color: rgba(91, 140, 255, 0.6); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font: inherit; font-size: 12px; cursor: pointer;
+    color: var(--muted); background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px;
+  }
+  .chip.active { color: #fff; background: rgba(91, 140, 255, 0.25); border-color: rgba(91, 140, 255, 0.55); }
+  .sym-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+  .sym-item {
+    text-align: left; font: inherit; cursor: pointer; color: var(--text);
+    background: transparent; border: 1px solid transparent; border-radius: 10px;
+    padding: 8px 10px; transition: background 0.15s, border-color 0.15s;
+  }
+  .sym-item:hover { background: rgba(255, 255, 255, 0.05); }
+  .sym-item.active { background: rgba(91, 140, 255, 0.14); border-color: rgba(91, 140, 255, 0.4); }
+  .sym-line1 { display: flex; align-items: center; gap: 6px; }
+  .sym-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .sym-line2 { font-size: 11px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .kind { font-size: 10px; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+  .kind-function { color: #93c5fd; background: rgba(91, 140, 255, 0.16); border: 1px solid rgba(91, 140, 255, 0.3); }
+  .kind-method { color: #c4b5fd; background: rgba(167, 139, 250, 0.16); border: 1px solid rgba(167, 139, 250, 0.3); }
+  .kind-class { color: #6ee7b7; background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.3); }
+
+  .cplx { font-size: 11px; font-family: var(--mono); padding: 1px 7px; border-radius: 99px; }
+  .cplx.low { color: var(--green); background: rgba(52, 211, 153, 0.14); }
+  .cplx.mid { color: var(--amber); background: rgba(251, 191, 36, 0.14); }
+  .cplx.high { color: var(--red); background: rgba(248, 113, 113, 0.16); }
+
+  .sym-detail {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 20px; min-height: 240px;
+  }
+  .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .detail-name { font-size: 19px; font-weight: 700; word-break: break-all; }
+  .detail-meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .cplx-big { text-align: center; padding: 8px 14px; border-radius: 12px; min-width: 74px; }
+  .cplx-big.low { background: rgba(52, 211, 153, 0.1); } .cplx-big.low .cplx-num { color: var(--green); }
+  .cplx-big.mid { background: rgba(251, 191, 36, 0.1); } .cplx-big.mid .cplx-num { color: var(--amber); }
+  .cplx-big.high { background: rgba(248, 113, 113, 0.12); } .cplx-big.high .cplx-num { color: var(--red); }
+  .cplx-num { font-size: 24px; font-weight: 800; line-height: 1.1; }
+  .cplx-label { font-size: 11px; color: var(--muted); }
+  .detail-stats { display: flex; gap: 22px; font-size: 12px; margin: 14px 0; flex-wrap: wrap; }
+
+  .code {
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.65;
+    background: #0a0f1d; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; overflow-x: auto; color: #cbd5f3;
+    white-space: pre; tab-size: 4;
+  }
+
+  /* ---------- 热点 ---------- */
+  .hot-row { display: grid; grid-template-columns: 22px 1fr; gap: 10px; margin-bottom: 14px; }
+  .hot-rank { color: var(--muted); font-size: 12px; padding-top: 2px; text-align: center; }
+  .hot-title { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; flex-wrap: wrap; }
+  .hot-loc { font-size: 11px; }
+  .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .table th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .table td { padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+  .table tr:last-child td { border-bottom: none; }
+
+  /* ---------- 重复代码 ---------- */
+  .dup-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .dup-title { font-size: 13px; }
+  .dup-occ { font-size: 11.5px; color: var(--muted); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .occ { font-size: 11px; color: #b8c4ff; background: rgba(91, 140, 255, 0.12); border: 1px solid rgba(91, 140, 255, 0.25); padding: 2px 8px; border-radius: 99px; }
+
+  /* ---------- 依赖图 ---------- */
+  .graph-wrap { overflow-x: auto; }
+  #dep-svg { width: 100%; height: auto; display: block; min-width: 560px; }
+  .edge { stroke: rgba(139, 150, 184, 0.35); stroke-width: 1.5; transition: stroke 0.2s, stroke-width 0.2s; }
+  .edge.hl { stroke: var(--accent); stroke-width: 2.5; }
+  .node circle { fill: rgba(91, 140, 255, 0.14); stroke: rgba(91, 140, 255, 0.55); stroke-width: 1.5; transition: fill 0.2s, stroke 0.2s; cursor: pointer; }
+  .node:hover circle, .node.hl circle { fill: rgba(91, 140, 255, 0.3); stroke: #9db8ff; }
+  .node-short { font-family: var(--mono); font-size: 10px; fill: #dbe4ff; pointer-events: none; }
+  .node-label { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); pointer-events: none; }
+  .ext-deps { font-size: 12px; color: var(--muted); margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* ---------- TODO ---------- */
+  .todo-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.06); font-size: 13px; }
+  .todo-row:last-child { border-bottom: none; }
+  .tag { font-size: 10px; font-family: var(--mono); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+  .tag-todo { color: #93c5fd; background: rgba(91, 140, 255, 0.16); }
+  .tag-fixme { color: #fca5a5; background: rgba(248, 113, 113, 0.16); }
+  .tag-hack { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
+  .tag-xxx { color: #c4b5fd; background: rgba(167, 139, 250, 0.16); }
+  .todo-loc { font-size: 12px; color: #b8c4ff; white-space: nowrap; }
+  .todo-text { color: var(--text); font-size: 13px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; z-index: 10;
+    transform: translate(-50%, 16px);
+    padding: 10px 18px; border-radius: 12px; font-size: 13px;
+    background: #1c2547; border: 1px solid var(--border);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.8);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 介绍横幅 ---------- */
+  .hero {
+    display: flex; justify-content: space-between; align-items: center; gap: 18px;
+    padding: 18px 22px; margin-bottom: 16px; border-radius: 18px;
+    background: linear-gradient(120deg, rgba(91, 140, 255, 0.16), rgba(167, 139, 250, 0.1) 55%, transparent);
+    border: 1px solid rgba(91, 140, 255, 0.28);
+  }
+  .hero-kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: 2px; color: #9db8ff; margin-bottom: 4px; }
+  .hero h1 { font-size: 19px; margin-bottom: 5px; }
+  .hero p { font-size: 13px; color: var(--muted); max-width: 660px; line-height: 1.6; }
+  .hero-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .hero-tags span { font-size: 11px; color: #c7d2ff; background: rgba(91, 140, 255, 0.13); border: 1px solid rgba(91, 140, 255, 0.28); padding: 3px 10px; border-radius: 99px; }
+  .hero-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+
+  /* ---------- 使用说明弹窗 ---------- */
+  .modal-mask { position: fixed; inset: 0; z-index: 20; background: rgba(3, 6, 14, 0.72); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
+  .modal { position: relative; width: min(640px, 100%); max-height: 86vh; overflow-y: auto; background: #101729; border: 1px solid var(--border); border-radius: 18px; padding: 26px 26px 22px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9); }
+  .modal h2 { font-size: 18px; margin: 2px 0 10px; }
+  .modal p { font-size: 13px; color: var(--muted); line-height: 1.75; }
+  .modal p code { font-size: 12px; color: #c7d2ff; background: rgba(255, 255, 255, 0.06); padding: 1px 6px; border-radius: 5px; }
+  .modal .step { margin-top: 18px; margin-bottom: 4px; font-size: 13px; color: #dbe4ff; font-weight: 600; }
+  .modal-close { position: absolute; top: 12px; right: 14px; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; }
+  .modal-close:hover { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+  .cmd { position: relative; margin: 8px 0 14px; }
+  .cmd .code { padding-right: 64px; margin: 0; }
+  .copy-btn { position: absolute; top: 9px; right: 9px; font: inherit; font-size: 11px; cursor: pointer; color: var(--muted); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--border); border-radius: 7px; padding: 3px 9px; }
+  .copy-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
+
+  @media (max-width: 860px) {
+    .hero { flex-direction: column; align-items: flex-start; }
+    .hero-actions { flex-direction: row; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .symbols-layout { grid-template-columns: 1fr; }
+    .sym-side { max-height: 320px; }
+    .topbar { padding: 12px 14px; }
+    .app { padding: 16px 14px 36px; }
+    .brand-sub { display: none; }
+    .rank-row { grid-template-columns: 20px 110px 1fr 86px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">&lt;/&gt;</div>
+      <div>
+        <div class="brand-name">CodeScope</div>
+        <div class="brand-sub">代码库分析看板</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="project-badge" id="project-name">project</span>
+      <button class="btn ghost" id="btn-help" title="这是什么 / 使用说明">? 使用说明</button>
+      <button class="btn ghost" id="btn-import">导入 data.json</button>
+      <input type="file" id="file-input" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div class="app">
+    <section class="hero">
+      <div>
+        <div class="hero-kicker">CODE ANALYSIS TOOLKIT</div>
+        <h1>CodeScope · 本地代码库分析看板</h1>
+        <p>把陌生仓库变成看得懂的结构：符号、引用、影响面、复杂度、重复代码、依赖图与 TODO 一目了然，还能一键把重复代码自动提取成函数。</p>
+        <div class="hero-tags">
+          <span>零依赖 Node CLI</span>
+          <span>AI Skill</span>
+          <span>离线可用</span>
+          <span>自动重构</span>
+          <span>单文件看板</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn" id="hero-import">导入 data.json</button>
+        <button class="btn ghost" id="hero-help">这是什么 / 怎么用？</button>
+      </div>
+    </section>
+
+    <section class="kpis" id="kpis"></section>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="overview">概览</button>
+      <button class="tab" data-tab="symbols">符号</button>
+      <button class="tab" data-tab="hotspots">复杂度热点</button>
+      <button class="tab" data-tab="duplicates">重复代码</button>
+      <button class="tab" data-tab="graph">依赖图</button>
+      <button class="tab" data-tab="todos">TODO</button>
+    </nav>
+
+    <main>
+      <section class="tab-panel active" id="panel-overview"></section>
+
+      <section class="tab-panel" id="panel-symbols">
+        <div class="symbols-layout">
+          <div class="sym-side">
+            <input class="search" id="sym-search" placeholder="搜索符号名 / 文件…">
+            <div class="chips" id="sym-kinds">
+              <button class="chip active" data-kind="all">全部</button>
+              <button class="chip" data-kind="function">函数</button>
+              <button class="chip" data-kind="method">方法</button>
+              <button class="chip" data-kind="class">类</button>
+            </div>
+            <div class="sym-list" id="sym-list"></div>
+          </div>
+          <div class="sym-detail" id="sym-detail"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-hotspots"></section>
+      <section class="tab-panel" id="panel-duplicates"></section>
+      <section class="tab-panel" id="panel-graph"></section>
+      <section class="tab-panel" id="panel-todos"></section>
+    </main>
+  </div>
+
+  <div class="modal-mask" id="help-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="CodeScope 使用说明">
+      <button class="modal-close" id="help-close" aria-label="关闭">×</button>
+      <div class="hero-kicker">CODE ANALYSIS TOOLKIT</div>
+      <h2>CodeScope 是什么？</h2>
+      <p>CodeScope 是一个本地运行的代码库分析工具链（Agent CLI + AI Skill + 本看板）。它把陌生仓库变成看得懂的结构——符号、引用、影响面、复杂度、重复代码、依赖关系、TODO——零依赖、离线可用；还能自动把重复代码提取成函数。当前页面展示的是内置示例项目 <code>sample-project</code> 的数据。</p>
+
+      <div class="step">三步用上你自己的项目</div>
+      <p>① 在项目根目录终端运行导出命令（把 <code>&lt;dir&gt;</code> 换成你的仓库路径）：</p>
+      <div class="cmd">
+        <pre class="code"><code>node codescope/agent.mjs export --root &lt;dir&gt; --out data.json</code></pre>
+        <button class="copy-btn" data-copy="node codescope/agent.mjs export --root <dir> --out data.json">复制</button>
+      </div>
+      <p>② 点击右上角「导入 data.json」，或把 data.json 直接拖进本页面。</p>
+      <p>③ 用六个标签页查看：概览 / 符号 / 复杂度热点 / 重复代码 / 依赖图 / TODO。</p>
+
+      <div class="step">常用 CLI 命令（在终端直接可用）</div>
+      <div class="cmd">
+        <pre class="code"><code>node codescope/agent.mjs ask "谁调用了 xxx" --root &lt;dir&gt;</code></pre>
+        <button class="copy-btn" data-copy='node codescope/agent.mjs ask "谁调用了 xxx" --root <dir>'>复制</button>
+      </div>
+      <div class="cmd">
+        <pre class="code"><code>node codescope/agent.mjs refactor --root &lt;dir&gt; --apply</code></pre>
+        <button class="copy-btn" data-copy="node codescope/agent.mjs refactor --root <dir> --apply">复制</button>
+      </div>
+      <div class="cmd">
+        <pre class="code"><code>node codescope/agent.mjs report --root &lt;dir&gt;</code></pre>
+        <button class="copy-btn" data-copy="node codescope/agent.mjs report --root <dir>">复制</button>
+      </div>
+
+      <p style="margin-top:14px" class="dim">完整说明见项目里的 <code>codescope/README.md</code>。</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // 内嵌示例数据（由 `node codescope/agent.mjs export --root codescope/sample-project` 生成）
+    const SAMPLE_DATA = {
+  "tool": "codescope",
+  "version": 1,
+  "generatedAt": "2026-12-30T04:44:53.464Z",
+  "project": "sample-project",
+  "overview": {
+    "stats": {
+      "files": 12,
+      "skipped": 1,
+      "lines": 342,
+      "symbols": 35,
+      "languages": {
+        "python": 11,
+        "javascript": 1
+      }
+    },
+    "functions": 33,
+    "classes": 2,
+    "avgComplexity": 2.58,
+    "maxComplexity": 8,
+    "generatedAt": "2026-12-30T04:40:08.382Z"
+  },
+  "symbols": [
+    {
+      "name": "__init__",
+      "kind": "method",
+      "startLine": 16,
+      "endLine": 17,
+      "lines": 2,
+      "params": [
+        "self"
+      ],
+      "exported": false,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def __init__(self):\n        self.items = {}"
+    },
+    {
+      "name": "apply_discount",
+      "kind": "function",
+      "startLine": 26,
+      "endLine": 32,
+      "lines": 7,
+      "params": [
+        "price_cents",
+        "rate"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def apply_discount(price_cents, rate):\n    \"\"\"按折扣率计算折后价格（分）。\"\"\"\n    if rate < 0 or rate > 1:\n        raise ValueError(\"折扣率必须在 0 到 1 之间\")\n    if rate == 1:\n        return price_cents\n    return int(price_cents * rate)"
+    },
+    {
+      "name": "build_full_rows",
+      "kind": "function",
+      "startLine": 18,
+      "endLine": 27,
+      "lines": 10,
+      "params": [
+        "items"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "code": "def build_full_rows(items):\n    \"\"\"全部有货商品的 CSV 行。\"\"\"\n    rows = []\n    for item in items:\n        if item.quantity > 0:\n            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)\n    return \"full\", rows"
+    },
+    {
+      "name": "build_low_stock_rows",
+      "kind": "function",
+      "startLine": 6,
+      "endLine": 15,
+      "lines": 10,
+      "params": [
+        "items"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "code": "def build_low_stock_rows(items):\n    \"\"\"低库存商品的 CSV 行。\"\"\"\n    rows = []\n    for item in items:\n        if item.quantity <= LOW_STOCK_THRESHOLD:\n            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)\n    return \"low_stock\", rows"
+    },
+    {
+      "name": "build_missing_rows",
+      "kind": "function",
+      "startLine": 30,
+      "endLine": 39,
+      "lines": 10,
+      "params": [
+        "items"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "code": "def build_missing_rows(items):\n    \"\"\"缺货商品的 CSV 行。\"\"\"\n    rows = []\n    for item in items:\n        if item.quantity == 0:\n            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)\n    return \"missing\", rows"
+    },
+    {
+      "name": "build_report",
+      "kind": "function",
+      "startLine": 52,
+      "endLine": 61,
+      "lines": 10,
+      "params": [],
+      "exported": true,
+      "complexity": 5,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def build_report():\n    \"\"\"生成库存报告摘要。\"\"\"\n    items = service.list_all()\n    low = [item for item in items if item.quantity <= LOW_STOCK_THRESHOLD]\n    total_value = sum(item.price_cents * item.quantity for item in items)\n    return {\n        \"items\": len(items),\n        \"low_stock\": [item.sku for item in low],\n        \"value\": format_price(total_value),\n    }"
+    },
+    {
+      "name": "calculate_restock",
+      "kind": "function",
+      "startLine": 15,
+      "endLine": 23,
+      "lines": 9,
+      "params": [
+        "item"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def calculate_restock(item):\n    \"\"\"计算某个商品的补货数量。\"\"\"\n    if item.quantity >= LOW_STOCK_THRESHOLD:\n        return 0\n    need = LOW_STOCK_THRESHOLD * 2 - item.quantity\n    if need > 100:\n        # HACK: 大额补货暂不区分供应商\n        need = 100\n    return need"
+    },
+    {
+      "name": "create_item",
+      "kind": "function",
+      "startLine": 10,
+      "endLine": 13,
+      "lines": 4,
+      "params": [
+        "sku",
+        "name",
+        "price_cents",
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def create_item(sku, name, price_cents, quantity):\n    \"\"\"创建商品并写入库存服务。\"\"\"\n    item = Item(sku=sku, name=name, price_cents=price_cents, quantity=quantity)\n    return service.save(item)"
+    },
+    {
+      "name": "create_order",
+      "kind": "function",
+      "startLine": 31,
+      "endLine": 34,
+      "lines": 4,
+      "params": [
+        "order_lines"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def create_order(order_lines):\n    \"\"\"处理一张订单。\"\"\"\n    result = process_order(service, order_lines)\n    return result"
+    },
+    {
+      "name": "decorator",
+      "kind": "function",
+      "startLine": 35,
+      "endLine": 45,
+      "lines": 11,
+      "params": [
+        "func"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "    def decorator(func):\n        def wrapper(*args, **kwargs):\n            last_error = None\n            for _ in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except Exception as err:\n                    last_error = err\n            raise last_error\n\n        return wrapper"
+    },
+    {
+      "name": "find",
+      "kind": "method",
+      "startLine": 23,
+      "endLine": 28,
+      "lines": 6,
+      "params": [
+        "self",
+        "sku"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def find(self, sku):\n        \"\"\"按 SKU 查找商品，找不到返回 None。\"\"\"\n        item = self.items.get(sku)\n        if item is None:\n            return None\n        return item"
+    },
+    {
+      "name": "format_price",
+      "kind": "function",
+      "startLine": 5,
+      "endLine": 10,
+      "lines": 6,
+      "params": [
+        "cents",
+        "currency=DEFAULT_CURRENCY"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def format_price(cents, currency=DEFAULT_CURRENCY):\n    \"\"\"把以分为单位的整数格式化成价格字符串。\"\"\"\n    if cents < 0:\n        cents = 0\n    yuan = cents / 100\n    return f\"{yuan:.2f} {currency}\""
+    },
+    {
+      "name": "formatCurrency",
+      "kind": "function",
+      "startLine": 3,
+      "endLine": 6,
+      "lines": 4,
+      "params": [
+        "cents",
+        "currency = '   '"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "web/format.js",
+      "language": "javascript",
+      "code": "export function formatCurrency(cents, currency = 'CNY') {\n  if (cents < 0) return '0.00 ' + currency;\n  return (cents / 100).toFixed(2) + ' ' + currency;\n}"
+    },
+    {
+      "name": "import_items",
+      "kind": "function",
+      "startLine": 37,
+      "endLine": 49,
+      "lines": 13,
+      "params": [
+        "csv_text"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def import_items(csv_text):\n    \"\"\"从 CSV 文本批量导入商品。\"\"\"\n    created = 0\n    for line in csv_text.splitlines():\n        parts = parse_csv_line(line)\n        if len(parts) < 4:\n            continue\n        try:\n            create_item(parts[0], parts[1], int(parts[2]), int(parts[3]))\n            created += 1\n        except ValueError:\n            send_alert(f\"跳过非法行: {line}\")\n    return created"
+    },
+    {
+      "name": "is_low_stock",
+      "kind": "function",
+      "startLine": 8,
+      "endLine": 10,
+      "lines": 3,
+      "params": [
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/core/config.py",
+      "language": "python",
+      "code": "def is_low_stock(quantity):\n    \"\"\"库存是否低于预警阈值。\"\"\"\n    return quantity <= LOW_STOCK_THRESHOLD"
+    },
+    {
+      "name": "Item",
+      "kind": "class",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": 5,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "class Item:\n    sku: str\n    name: str\n    price_cents: int\n    quantity: int"
+    },
+    {
+      "name": "list_all",
+      "kind": "method",
+      "startLine": 19,
+      "endLine": 21,
+      "lines": 3,
+      "params": [
+        "self"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def list_all(self):\n        \"\"\"返回全部商品。\"\"\"\n        return list(self.items.values())"
+    },
+    {
+      "name": "list_items",
+      "kind": "function",
+      "startLine": 16,
+      "endLine": 28,
+      "lines": 13,
+      "params": [],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/main.py",
+      "language": "python",
+      "code": "def list_items():\n    \"\"\"返回全部商品及补货提示。\"\"\"\n    rows = []\n    for item in service.list_all():\n        hint = calculate_restock(item)\n        rows.append({\n            \"sku\": item.sku,\n            \"name\": item.name,\n            \"price\": format_price(item.price_cents),\n            \"quantity\": item.quantity,\n            \"restock\": hint,\n        })\n    return rows"
+    },
+    {
+      "name": "make_item",
+      "kind": "function",
+      "startLine": 6,
+      "endLine": 7,
+      "lines": 2,
+      "params": [
+        "quantity=1",
+        "price_cents=1000"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def make_item(quantity=1, price_cents=1000):\n    return Item(sku=\"A1\", name=\"铅笔\", price_cents=price_cents, quantity=quantity)"
+    },
+    {
+      "name": "parse_csv_line",
+      "kind": "function",
+      "startLine": 13,
+      "endLine": 22,
+      "lines": 10,
+      "params": [
+        "line"
+      ],
+      "exported": true,
+      "complexity": 5,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def parse_csv_line(line):\n    \"\"\"解析一行 CSV，返回去掉首尾空白的非空字段列表。\"\"\"\n    if not line or not line.strip():\n        return []\n    parts = []\n    for raw in line.split(\",\"):\n        value = raw.strip()\n        if value:\n            parts.append(value)\n    return parts"
+    },
+    {
+      "name": "process_order",
+      "kind": "function",
+      "startLine": 46,
+      "endLine": 68,
+      "lines": 23,
+      "params": [
+        "service",
+        "order_lines"
+      ],
+      "exported": true,
+      "complexity": 8,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def process_order(service, order_lines):\n    \"\"\"处理订单：校验、扣库存、算价并给出补货建议。\"\"\"\n    total_cents = 0\n    restock_hints = []\n    for sku, quantity, discount in order_lines:\n        item = service.find(sku)\n        if item is None:\n            continue\n        ok, message = reserve_stock(item, quantity)\n        if not ok:\n            send_alert(f\"订单失败: {sku} {message}\")\n            continue\n        if discount > 0 and discount < 1:\n            price = apply_discount(item.price_cents, discount)\n        else:\n            price = item.price_cents\n        total_cents += price * quantity\n        if item.quantity <= LOW_STOCK_THRESHOLD:\n            hint = calculate_restock(item)\n            if hint > 0:\n                restock_hints.append((sku, hint))\n    print(\"订单总额:\", format_price(total_cents))\n    return {\"total\": format_price(total_cents), \"restock\": restock_hints}"
+    },
+    {
+      "name": "renderOrderRow",
+      "kind": "function",
+      "startLine": 8,
+      "endLine": 15,
+      "lines": 8,
+      "params": [
+        "item",
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "web/format.js",
+      "language": "javascript",
+      "code": "export function renderOrderRow(item, quantity) {\n  const subtotal = item.price_cents * quantity;\n  if (quantity <= 0) {\n    // TODO: 负数量提示需要统一文案\n    return '<tr><td colspan=\"3\">无效数量<\/td><\/tr>';\n  }\n  return `<tr><td>${item.name}<\/td><td>${quantity}<\/td><td>${formatCurrency(subtotal)}<\/td><\/tr>`;\n}"
+    },
+    {
+      "name": "reserve_stock",
+      "kind": "function",
+      "startLine": 35,
+      "endLine": 43,
+      "lines": 9,
+      "params": [
+        "item",
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def reserve_stock(item, quantity):\n    \"\"\"预占库存：先校验数量，再扣减。\"\"\"\n    ok, message = verify_quantity(quantity)\n    if not ok:\n        return False, message\n    if item.quantity < quantity:\n        return False, \"库存不足\"\n    item.quantity -= quantity\n    return True, \"\""
+    },
+    {
+      "name": "retry",
+      "kind": "function",
+      "startLine": 32,
+      "endLine": 47,
+      "lines": 16,
+      "params": [
+        "times=3"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def retry(times=3):\n    \"\"\"简单的重试装饰器。\"\"\"\n\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            last_error = None\n            for _ in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except Exception as err:\n                    last_error = err\n            raise last_error\n\n        return wrapper\n\n    return decorator"
+    },
+    {
+      "name": "save",
+      "kind": "method",
+      "startLine": 39,
+      "endLine": 42,
+      "lines": 4,
+      "params": [
+        "self",
+        "item"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def save(self, item):\n        \"\"\"保存（新增或覆盖）商品。\"\"\"\n        self.items[item.sku] = item\n        return item"
+    },
+    {
+      "name": "send_alert",
+      "kind": "function",
+      "startLine": 25,
+      "endLine": 29,
+      "lines": 5,
+      "params": [
+        "message"
+      ],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "def send_alert(message):\n    \"\"\"发送告警（示例中用打印代替）。\"\"\"\n    # FIXME: 接入真实的消息队列\n    print(\"[ALERT]\", message)\n    return True"
+    },
+    {
+      "name": "StockService",
+      "kind": "class",
+      "startLine": 13,
+      "endLine": 42,
+      "lines": 30,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "class StockService:\n    \"\"\"内存版库存服务，负责 Item 的增删改查。\"\"\"\n\n    def __init__(self):\n        self.items = {}\n\n    def list_all(self):\n        \"\"\"返回全部商品。\"\"\"\n        return list(self.items.values())\n\n    def find(self, sku):\n        \"\"\"按 SKU 查找商品，找不到返回 None。\"\"\"\n        item = self.items.get(sku)\n        if item is None:\n            return None\n        return item\n\n    def update_qty(self, sku, delta):\n        \"\"\"增减库存数量。\"\"\"\n        item = self.find(sku)\n        if item is None:\n            return False\n        # TODO: 并发写入时这里缺少锁保护\n        item.quantity += delta\n        return True\n\n    def save(self, item):\n        \"\"\"保存（新增或覆盖）商品。\"\"\"\n        self.items[item.sku] = item\n        return item"
+    },
+    {
+      "name": "summarizeOrders",
+      "kind": "function",
+      "startLine": 17,
+      "endLine": 24,
+      "lines": 8,
+      "params": [
+        "orders"
+      ],
+      "exported": true,
+      "complexity": 4,
+      "file": "web/format.js",
+      "language": "javascript",
+      "code": "export function summarizeOrders(orders) {\n  let total = 0;\n  for (const order of orders) {\n    if (!order || !order.quantity) continue;\n    total += order.price_cents * order.quantity;\n  }\n  return formatCurrency(total);\n}"
+    },
+    {
+      "name": "test_apply_discount_rejects_bad_rate",
+      "kind": "function",
+      "startLine": 30,
+      "endLine": 35,
+      "lines": 6,
+      "params": [],
+      "exported": true,
+      "complexity": 2,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_apply_discount_rejects_bad_rate():\n    try:\n        apply_discount(1000, 2)\n        assert False\n    except ValueError:\n        assert True"
+    },
+    {
+      "name": "test_calculate_restock",
+      "kind": "function",
+      "startLine": 10,
+      "endLine": 12,
+      "lines": 3,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_calculate_restock():\n    item = make_item(quantity=2)\n    assert calculate_restock(item) > 0"
+    },
+    {
+      "name": "test_process_order",
+      "kind": "function",
+      "startLine": 22,
+      "endLine": 27,
+      "lines": 6,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_process_order():\n    service = StockService()\n    service.save(make_item(quantity=10))\n    # TODO: 增加折扣分支的用例\n    result = process_order(service, [(\"A1\", 2, 1)])\n    assert \"total\" in result"
+    },
+    {
+      "name": "test_reserve_stock_ok",
+      "kind": "function",
+      "startLine": 15,
+      "endLine": 19,
+      "lines": 5,
+      "params": [],
+      "exported": true,
+      "complexity": 1,
+      "file": "tests/test_stock.py",
+      "language": "python",
+      "code": "def test_reserve_stock_ok():\n    item = make_item(quantity=5)\n    ok, _ = reserve_stock(item, 3)\n    assert ok is True\n    assert item.quantity == 2"
+    },
+    {
+      "name": "update_qty",
+      "kind": "method",
+      "startLine": 30,
+      "endLine": 37,
+      "lines": 8,
+      "params": [
+        "self",
+        "sku",
+        "delta"
+      ],
+      "exported": true,
+      "complexity": 2,
+      "file": "app/models.py",
+      "language": "python",
+      "code": "    def update_qty(self, sku, delta):\n        \"\"\"增减库存数量。\"\"\"\n        item = self.find(sku)\n        if item is None:\n            return False\n        # TODO: 并发写入时这里缺少锁保护\n        item.quantity += delta\n        return True"
+    },
+    {
+      "name": "verify_quantity",
+      "kind": "function",
+      "startLine": 6,
+      "endLine": 12,
+      "lines": 7,
+      "params": [
+        "quantity"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/services/stock.py",
+      "language": "python",
+      "code": "def verify_quantity(quantity):\n    \"\"\"校验数量是否合法，返回 (是否合法, 错误提示)。\"\"\"\n    if not isinstance(quantity, int):\n        return False, \"数量必须是整数\"\n    if quantity < 0:\n        return False, \"数量不能为负数\"\n    return True, \"\""
+    },
+    {
+      "name": "wrapper",
+      "kind": "function",
+      "startLine": 36,
+      "endLine": 43,
+      "lines": 8,
+      "params": [
+        "*args",
+        "**kwargs"
+      ],
+      "exported": true,
+      "complexity": 3,
+      "file": "app/utils/helpers.py",
+      "language": "python",
+      "code": "        def wrapper(*args, **kwargs):\n            last_error = None\n            for _ in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except Exception as err:\n                    last_error = err\n            raise last_error"
+    }
+  ],
+  "hotspots": {
+    "byComplexity": [
+      {
+        "name": "process_order",
+        "kind": "function",
+        "startLine": 46,
+        "endLine": 68,
+        "lines": 23,
+        "params": [
+          "service",
+          "order_lines"
+        ],
+        "exported": true,
+        "complexity": 8,
+        "file": "app/services/stock.py",
+        "language": "python"
+      },
+      {
+        "name": "build_report",
+        "kind": "function",
+        "startLine": 52,
+        "endLine": 61,
+        "lines": 10,
+        "params": [],
+        "exported": true,
+        "complexity": 5,
+        "file": "app/main.py",
+        "language": "python"
+      },
+      {
+        "name": "parse_csv_line",
+        "kind": "function",
+        "startLine": 13,
+        "endLine": 22,
+        "lines": 10,
+        "params": [
+          "line"
+        ],
+        "exported": true,
+        "complexity": 5,
+        "file": "app/utils/helpers.py",
+        "language": "python"
+      },
+      {
+        "name": "import_items",
+        "kind": "function",
+        "startLine": 37,
+        "endLine": 49,
+        "lines": 13,
+        "params": [
+          "csv_text"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/main.py",
+        "language": "python"
+      },
+      {
+        "name": "build_full_rows",
+        "kind": "function",
+        "startLine": 18,
+        "endLine": 27,
+        "lines": 10,
+        "params": [
+          "items"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/reporting.py",
+        "language": "python"
+      },
+      {
+        "name": "build_low_stock_rows",
+        "kind": "function",
+        "startLine": 6,
+        "endLine": 15,
+        "lines": 10,
+        "params": [
+          "items"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/reporting.py",
+        "language": "python"
+      },
+      {
+        "name": "build_missing_rows",
+        "kind": "function",
+        "startLine": 30,
+        "endLine": 39,
+        "lines": 10,
+        "params": [
+          "items"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/reporting.py",
+        "language": "python"
+      },
+      {
+        "name": "summarizeOrders",
+        "kind": "function",
+        "startLine": 17,
+        "endLine": 24,
+        "lines": 8,
+        "params": [
+          "orders"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "web/format.js",
+        "language": "javascript"
+      },
+      {
+        "name": "apply_discount",
+        "kind": "function",
+        "startLine": 26,
+        "endLine": 32,
+        "lines": 7,
+        "params": [
+          "price_cents",
+          "rate"
+        ],
+        "exported": true,
+        "complexity": 4,
+        "file": "app/services/stock.py",
+        "language": "python"
+      },
+      {
+        "name": "retry",
+        "kind": "function",
+        "startLine": 32,
+        "endLine": 47,
+        "lines": 16,
+        "params": [
+          "times=3"
+        ],
+        "exported": true,
+        "complexity": 3,
+        "file": "app/utils/helpers.py",
+        "language": "python"
+      }
+    ],
+    "filesByLines": [
+      {
+        "file": "app/services/stock.py",
+        "lines": 69,
+        "language": "python",
+        "symbols": 5
+      },
+      {
+        "file": "app/main.py",
+        "lines": 62,
+        "language": "python",
+        "symbols": 5
+      },
+      {
+        "file": "app/utils/helpers.py",
+        "lines": 48,
+        "language": "python",
+        "symbols": 6
+      },
+      {
+        "file": "app/models.py",
+        "lines": 43,
+        "language": "python",
+        "symbols": 7
+      },
+      {
+        "file": "app/services/reporting.py",
+        "lines": 40,
+        "language": "python",
+        "symbols": 3
+      },
+      {
+        "file": "tests/test_stock.py",
+        "lines": 36,
+        "language": "python",
+        "symbols": 5
+      },
+      {
+        "file": "web/format.js",
+        "lines": 25,
+        "language": "javascript",
+        "symbols": 3
+      },
+      {
+        "file": "app/core/config.py",
+        "lines": 11,
+        "language": "python",
+        "symbols": 1
+      },
+      {
+        "file": "app/__init__.py",
+        "lines": 2,
+        "language": "python",
+        "symbols": 0
+      },
+      {
+        "file": "app/core/__init__.py",
+        "lines": 2,
+        "language": "python",
+        "symbols": 0
+      }
+    ]
+  },
+  "duplicates": [
+    {
+      "file": "app/services/reporting.py",
+      "language": "python",
+      "length": 4,
+      "normLines": [
+        "label = item.name or item.sku",
+        "price = format_price(item.price_cents)",
+        "row = f\"{item.sku},{label},{item.quantity},{price}\"",
+        "rows.append(row)"
+      ],
+      "occurrences": [
+        {
+          "startLine": 11,
+          "endLine": 14
+        },
+        {
+          "startLine": 23,
+          "endLine": 26
+        },
+        {
+          "startLine": 35,
+          "endLine": 38
+        }
+      ],
+      "sampleCode": "            label = item.name or item.sku\n            price = format_price(item.price_cents)\n            row = f\"{item.sku},{label},{item.quantity},{price}\"\n            rows.append(row)"
+    }
+  ],
+  "todos": [
+    {
+      "file": "app/models.py",
+      "line": 35,
+      "tag": "TODO",
+      "text": "并发写入时这里缺少锁保护"
+    },
+    {
+      "file": "app/services/stock.py",
+      "line": 21,
+      "tag": "HACK",
+      "text": "大额补货暂不区分供应商"
+    },
+    {
+      "file": "app/utils/helpers.py",
+      "line": 27,
+      "tag": "FIXME",
+      "text": "接入真实的消息队列"
+    },
+    {
+      "file": "tests/test_stock.py",
+      "line": 25,
+      "tag": "TODO",
+      "text": "增加折扣分支的用例"
+    },
+    {
+      "file": "web/format.js",
+      "line": 11,
+      "tag": "TODO",
+      "text": "负数量提示需要统一文案"
+    }
+  ],
+  "moduleGraph": {
+    "nodes": [
+      "app",
+      "app/core",
+      "app/services",
+      "app/utils",
+      "tests"
+    ],
+    "edges": [
+      {
+        "from": "app/services",
+        "to": "app/core"
+      },
+      {
+        "from": "app/services",
+        "to": "app/utils"
+      },
+      {
+        "from": "app/utils",
+        "to": "app/core"
+      },
+      {
+        "from": "app",
+        "to": "app/core"
+      },
+      {
+        "from": "app",
+        "to": "app/services"
+      },
+      {
+        "from": "app",
+        "to": "app/utils"
+      },
+      {
+        "from": "tests",
+        "to": "app"
+      },
+      {
+        "from": "tests",
+        "to": "app/services"
+      }
+    ],
+    "external": [
+      {
+        "name": "dataclasses",
+        "count": 1
+      }
+    ]
+  },
+  "mostReferenced": [
+    {
+      "name": "format_price",
+      "callers": 6
+    },
+    {
+      "name": "calculate_restock",
+      "callers": 3
+    },
+    {
+      "name": "make_item",
+      "callers": 3
+    },
+    {
+      "name": "apply_discount",
+      "callers": 2
+    },
+    {
+      "name": "find",
+      "callers": 2
+    },
+    {
+      "name": "list_all",
+      "callers": 2
+    },
+    {
+      "name": "process_order",
+      "callers": 2
+    },
+    {
+      "name": "reserve_stock",
+      "callers": 2
+    }
+  ]
+};
+
+    const $ = (sel) => document.querySelector(sel);
+    const esc = (value) =>
+      String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    const state = {
+      data: null,
+      tab: 'overview',
+      symbolQuery: '',
+      symbolKind: 'all',
+      selectedSymbolId: null,
+    };
+
+    const kindLabel = (kind) => ({ function: '函数', method: '方法', class: '类' }[kind] || kind);
+    const complexityClass = (n) => (n >= 7 ? 'high' : n >= 4 ? 'mid' : 'low');
+    const symId = (sym) => sym.name + '|' + sym.file + '|' + sym.startLine;
+
+    // ---------- 数据初始化 ----------
+    function initData(data) {
+      state.data = data;
+      state.selectedSymbolId = null;
+      $('#project-name').textContent = data.project || 'project';
+      renderKpis();
+      renderOverview();
+      renderSymbols();
+      renderHotspots();
+      renderDuplicates();
+      renderGraph();
+      renderTodos();
+      switchTab(state.tab);
+    }
+
+    // ---------- KPI ----------
+    function renderKpis() {
+      const o = state.data.overview;
+      const langs = Object.entries(o.stats.languages)
+        .sort((a, b) => b[1] - a[1])
+        .map(([lang, count]) => lang + ' ' + count)
+        .join(' · ');
+      const cards = [
+        { label: '源码文件', value: o.stats.files, sub: langs || '—' },
+        { label: '总行数', value: o.stats.lines, sub: '跳过 ' + o.stats.skipped + ' 个非代码文件' },
+        { label: '符号', value: o.stats.symbols, sub: '函数/方法 ' + o.functions + ' · 类 ' + o.classes },
+        { label: '平均圈复杂度', value: o.avgComplexity, sub: '最高 ' + o.maxComplexity },
+      ];
+      $('#kpis').innerHTML = cards
+        .map(
+          (c) => `
+        <div class="kpi">
+          <div class="kpi-label">${esc(c.label)}</div>
+          <div class="kpi-value">${esc(c.value)}</div>
+          <div class="kpi-sub">${esc(c.sub)}</div>
+        </div>`
+        )
+        .join('');
+    }
+
+    // ---------- 概览 ----------
+    function renderOverview() {
+      const d = state.data;
+      const langs = d.overview.stats.languages;
+      const total = Object.values(langs).reduce((sum, n) => sum + n, 0) || 1;
+      const langColors = { python: '#5b8cff', javascript: '#fbbf24', typescript: '#22d3ee' };
+
+      const langBars = Object.entries(langs)
+        .sort((a, b) => b[1] - a[1])
+        .map(([lang, count]) => {
+          const pct = Math.round((count / total) * 100);
+          return `<div class="hbar-row">
+            <div class="hbar-label">${esc(lang)}</div>
+            <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${langColors[lang] || '#a78bfa'}"></div></div>
+            <div class="hbar-val">${count} 个 (${pct}%)</div>
+          </div>`;
+        })
+        .join('');
+
+      const maxRef = Math.max(1, ...d.mostReferenced.map((r) => r.callers));
+      const refRows = d.mostReferenced
+        .map(
+          (r, i) => `<div class="rank-row">
+          <span class="rank-no">${i + 1}</span>
+          <span class="mono name">${esc(r.name)}</span>
+          <div class="hbar-track small"><div class="hbar-fill" style="width:${(r.callers / maxRef) * 100}%;background:linear-gradient(90deg,#5b8cff,#a78bfa)"></div></div>
+          <span class="hbar-val">${r.callers} 个调用者</span>
+        </div>`
+        )
+        .join('');
+
+      const files = d.hotspots.filesByLines
+        .map(
+          (f) => `<div class="file-row"><span class="mono">${esc(f.file)}</span><span class="dim">${f.lines} 行 · ${f.symbols} 个符号</span></div>`
+        )
+        .join('');
+
+      $('#panel-overview').innerHTML = `
+        <div class="grid-2">
+          <div class="card">
+            <h3>语言分布</h3>
+            ${langBars}
+          </div>
+          <div class="card">
+            <h3>被调用最多的函数</h3>
+            ${refRows || '<div class="empty">暂无调用关系</div>'}
+          </div>
+          <div class="card">
+            <h3>大文件 Top</h3>
+            ${files}
+          </div>
+          <div class="card">
+            <h3>使用提示</h3>
+            <div class="tips">
+              <p>· 在「符号」里搜索函数名，查看定义与源码片段</p>
+              <p>· 在「重复代码」查看可自动提取的重复块</p>
+              <p>· CLI：<code>node codescope/agent.mjs refactor --root &lt;dir&gt; --apply</code> 一键重构</p>
+              <p>· 导出你自己的项目：<code>node codescope/agent.mjs export --root &lt;dir&gt; --out data.json</code>，再拖进本页面</p>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ---------- 符号 ----------
+    function filteredSymbols() {
+      const q = state.symbolQuery.trim().toLowerCase();
+      return state.data.symbols.filter((sym) => {
+        if (state.symbolKind !== 'all' && sym.kind !== state.symbolKind) return false;
+        if (!q) return true;
+        return sym.name.toLowerCase().includes(q) || sym.file.toLowerCase().includes(q);
+      });
+    }
+
+    function renderSymbols() {
+      const list = filteredSymbols();
+      if (!state.selectedSymbolId || !list.some((sym) => symId(sym) === state.selectedSymbolId)) {
+        state.selectedSymbolId = list.length > 0 ? symId(list[0]) : null;
+      }
+
+      const listEl = $('#sym-list');
+      if (list.length === 0) {
+        listEl.innerHTML = '<div class="empty">没有匹配的符号</div>';
+      } else {
+        listEl.innerHTML = list
+          .map((sym) => {
+            const id = symId(sym);
+            const active = id === state.selectedSymbolId ? ' active' : '';
+            return `<button class="sym-item${active}" data-id="${esc(id)}">
+              <div class="sym-line1">
+                <span class="mono sym-name">${esc(sym.name)}</span>
+                <span class="kind kind-${esc(sym.kind)}">${esc(kindLabel(sym.kind))}</span>
+                <span class="cplx ${complexityClass(sym.complexity)}">${sym.complexity}</span>
+              </div>
+              <div class="sym-line2 mono">${esc(sym.file)}:${sym.startLine}</div>
+            </button>`;
+          })
+          .join('');
+      }
+
+      renderSymbolDetail(list);
+    }
+
+    function renderSymbolDetail(list) {
+      const el = $('#sym-detail');
+      const sym = list.find((item) => symId(item) === state.selectedSymbolId);
+      if (!sym) {
+        el.innerHTML = '<div class="empty">选择左侧符号查看定义</div>';
+        return;
+      }
+      const params = (sym.params || []).length > 0 ? sym.params.join(', ') : '无';
+      el.innerHTML = `
+        <div class="detail-head">
+          <div>
+            <div class="detail-name mono">${esc(sym.name)}</div>
+            <div class="detail-meta">
+              <span class="kind kind-${esc(sym.kind)}">${esc(kindLabel(sym.kind))}</span>
+              <span class="mono">${esc(sym.file)}:${sym.startLine}-${sym.endLine}</span>
+            </div>
+          </div>
+          <div class="cplx-big ${complexityClass(sym.complexity)}">
+            <div class="cplx-num">${sym.complexity}</div>
+            <div class="cplx-label">圈复杂度</div>
+          </div>
+        </div>
+        <div class="detail-stats">
+          <div><span class="dim">行数</span> ${sym.lines}</div>
+          <div><span class="dim">参数</span> <span class="mono">${esc(params)}</span></div>
+          <div><span class="dim">语言</span> ${esc(sym.language)}</div>
+        </div>
+        <pre class="code"><code>${esc(sym.code || '')}</code></pre>`;
+    }
+
+    $('#sym-search').addEventListener('input', (event) => {
+      state.symbolQuery = event.target.value;
+      renderSymbols();
+    });
+
+    $('#sym-kinds').addEventListener('click', (event) => {
+      const btn = event.target.closest('.chip');
+      if (!btn) return;
+      state.symbolKind = btn.dataset.kind;
+      document.querySelectorAll('#sym-kinds .chip').forEach((chip) => chip.classList.toggle('active', chip === btn));
+      renderSymbols();
+    });
+
+    $('#sym-list').addEventListener('click', (event) => {
+      const btn = event.target.closest('.sym-item');
+      if (!btn) return;
+      state.selectedSymbolId = btn.dataset.id;
+      renderSymbols();
+    });
+
+    // ---------- 复杂度热点 ----------
+    function renderHotspots() {
+      const d = state.data;
+      const fns = d.hotspots.byComplexity;
+      const max = Math.max(1, ...fns.map((f) => f.complexity));
+
+      const rows = fns
+        .map((f, i) => {
+          const pct = Math.round((f.complexity / max) * 100);
+          const cls = complexityClass(f.complexity);
+          return `<div class="hot-row">
+            <div class="hot-rank">${i + 1}</div>
+            <div class="hot-main">
+              <div class="hot-title">
+                <span class="mono">${esc(f.name)}</span>
+                <span class="cplx ${cls}">${f.complexity}</span>
+                <span class="dim mono hot-loc">${esc(f.file)}:${f.startLine}</span>
+              </div>
+              <div class="hbar-track"><div class="hbar-fill bar-${cls}" style="width:${pct}%"></div></div>
+            </div>
+          </div>`;
+        })
+        .join('');
+
+      const filesTable = d.hotspots.filesByLines.map((f) => `<tr><td class="mono">${esc(f.file)}</td><td>${f.lines}</td><td>${f.symbols}</td><td>${esc(f.language)}</td></tr>`).join('');
+
+      $('#panel-hotspots').innerHTML = `
+        <div class="card">
+          <h3>圈复杂度 Top ${fns.length}</h3>
+          ${rows || '<div class="empty">暂无数据</div>'}
+        </div>
+        <div class="card">
+          <h3>大文件排行</h3>
+          <table class="table">
+            <thead><tr><th>文件</th><th>行数</th><th>符号数</th><th>语言</th></tr></thead>
+            <tbody>${filesTable}</tbody>
+          </table>
+        </div>`;
+    }
+
+    // ---------- 重复代码 ----------
+    function renderDuplicates() {
+      const list = state.data.duplicates || [];
+      if (list.length === 0) {
+        $('#panel-duplicates').innerHTML = '<div class="card"><div class="empty">没有发现重复代码块</div></div>';
+        return;
+      }
+      const cards = list
+        .map((group) => {
+          const occ = group.occurrences
+            .map((o) => `<span class="occ mono">${esc(group.file)}:${o.startLine}-${o.endLine}</span>`)
+            .join('');
+          return `<div class="card">
+            <div class="dup-head">
+              <div class="dup-title"><span class="mono">${esc(group.file)}</span> · ${group.length} 行 × ${group.occurrences.length} 处</div>
+              <span class="kind kind-method">${esc(group.language)}</span>
+            </div>
+            <pre class="code"><code>${esc(group.sampleCode || group.normLines.join('\n'))}</code></pre>
+            <div class="dup-occ">出现位置：${occ}</div>
+          </div>`;
+        })
+        .join('');
+      $('#panel-duplicates').innerHTML = `
+        <div class="hint-line">可用 <code>node codescope/agent.mjs refactor --root &lt;dir&gt; --apply</code> 自动提取为函数（默认先预览）。</div>
+        ${cards}`;
+    }
+
+    // ---------- 依赖图（自实现力导向布局 + SVG） ----------
+    function layoutGraph(nodes, edges, width, height) {
+      const n = nodes.length;
+      const pos = nodes.map((_, i) => ({
+        x: width / 2 + Math.cos((2 * Math.PI * i) / n) * Math.min(width, height) * 0.3,
+        y: height / 2 + Math.sin((2 * Math.PI * i) / n) * Math.min(width, height) * 0.3,
+      }));
+      const idx = new Map(nodes.map((name, i) => [name, i]));
+      const rep = 12000;
+      const edgeLen = 110;
+      const spring = 0.06;
+
+      for (let iter = 0; iter < 300; iter++) {
+        const fx = new Array(n).fill(0);
+        const fy = new Array(n).fill(0);
+
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const dx = pos[i].x - pos[j].x;
+            const dy = pos[i].y - pos[j].y;
+            const d = Math.sqrt(dx * dx + dy * dy) || 1;
+            const f = rep / (d * d);
+            fx[i] += (dx / d) * f;
+            fy[i] += (dy / d) * f;
+            fx[j] -= (dx / d) * f;
+            fy[j] -= (dy / d) * f;
+          }
+        }
+
+        for (const edge of edges) {
+          const a = idx.get(edge.from);
+          const b = idx.get(edge.to);
+          if (a === undefined || b === undefined) continue;
+          const dx = pos[b].x - pos[a].x;
+          const dy = pos[b].y - pos[a].y;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
+          const f = (d - edgeLen) * spring;
+          fx[a] += (dx / d) * f;
+          fy[a] += (dy / d) * f;
+          fx[b] -= (dx / d) * f;
+          fy[b] -= (dy / d) * f;
+        }
+
+        for (let i = 0; i < n; i++) {
+          fx[i] += (width / 2 - pos[i].x) * 0.01;
+          fy[i] += (height / 2 - pos[i].y) * 0.01;
+          pos[i].x = Math.max(70, Math.min(width - 70, pos[i].x + fx[i]));
+          pos[i].y = Math.max(50, Math.min(height - 60, pos[i].y + fy[i]));
+        }
+      }
+      return pos;
+    }
+
+    function renderGraph() {
+      const g = state.data.moduleGraph || { nodes: [], edges: [], external: [] };
+      if (g.nodes.length === 0) {
+        $('#panel-graph').innerHTML = '<div class="card"><div class="empty">没有检测到模块之间的内部依赖</div></div>';
+        return;
+      }
+
+      const W = 900;
+      const H = 420;
+      const pos = layoutGraph(g.nodes, g.edges, W, H);
+      const idx = new Map(g.nodes.map((name, i) => [name, i]));
+
+      const lines = g.edges
+        .map((edge) => {
+          const a = pos[idx.get(edge.from)];
+          const b = pos[idx.get(edge.to)];
+          if (!a || !b) return '';
+          return `<line class="edge" data-from="${esc(edge.from)}" data-to="${esc(edge.to)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" marker-end="url(#arrow)" />`;
+        })
+        .join('');
+
+      const nodesSvg = g.nodes
+        .map((name, i) => {
+          const p = pos[i];
+          const segments = name.split('/');
+          const short = segments[segments.length - 1];
+          return `<g class="node" data-node="${esc(name)}">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="26"></circle>
+            <text x="${p.x.toFixed(1)}" y="${(p.y + 3.5).toFixed(1)}" text-anchor="middle" class="node-short">${esc(short.length > 9 ? short.slice(0, 8) + '…' : short)}</text>
+            <text x="${p.x.toFixed(1)}" y="${(p.y + 44).toFixed(1)}" text-anchor="middle" class="node-label">${esc(name === '.' ? '(root)' : name)}</text>
+          </g>`;
+        })
+        .join('');
+
+      const ext = (g.external || []).map((dep) => `<span class="occ">${esc(dep.name)} × ${dep.count}</span>`).join('');
+
+      $('#panel-graph').innerHTML = `
+        <div class="card">
+          <h3>模块依赖图（按目录聚合）</h3>
+          <div class="graph-wrap">
+            <svg id="dep-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b8cff"></path>
+                </marker>
+              </defs>
+              ${lines}
+              ${nodesSvg}
+            </svg>
+          </div>
+          ${ext ? `<div class="ext-deps">外部依赖 / 标准库：${ext}</div>` : ''}
+        </div>`;
+
+      const svg = $('#dep-svg');
+      svg.querySelectorAll('.node').forEach((nodeEl) => {
+        nodeEl.addEventListener('mouseenter', () => {
+          const name = nodeEl.dataset.node;
+          nodeEl.classList.add('hl');
+          svg.querySelectorAll('.edge').forEach((edge) => {
+            edge.classList.toggle('hl', edge.dataset.from === name || edge.dataset.to === name);
+          });
+        });
+        nodeEl.addEventListener('mouseleave', () => {
+          nodeEl.classList.remove('hl');
+          svg.querySelectorAll('.edge').forEach((edge) => edge.classList.remove('hl'));
+        });
+      });
+    }
+
+    // ---------- TODO ----------
+    function renderTodos() {
+      const list = state.data.todos || [];
+      if (list.length === 0) {
+        $('#panel-todos').innerHTML = '<div class="card"><div class="empty">没有发现 TODO / FIXME / HACK 注释</div></div>';
+        return;
+      }
+      const rows = list
+        .map(
+          (t) => `<div class="todo-row">
+          <span class="tag tag-${esc(t.tag.toLowerCase())}">${esc(t.tag)}</span>
+          <span class="mono todo-loc">${esc(t.file)}:${t.line}</span>
+          <span class="todo-text">${esc(t.text)}</span>
+        </div>`
+        )
+        .join('');
+      $('#panel-todos').innerHTML = `<div class="card"><h3>TODO 清单（${list.length}）</h3>${rows}</div>`;
+    }
+
+    // ---------- Tab 切换 ----------
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.toggle('active', panel.id === 'panel-' + tab));
+    }
+
+    $('#tabs').addEventListener('click', (event) => {
+      const btn = event.target.closest('.tab');
+      if (btn) switchTab(btn.dataset.tab);
+    });
+
+    // ---------- 导入 data.json ----------
+    let toastTimer = null;
+    function toast(message) {
+      const el = $('#toast');
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || parsed.tool !== 'codescope' || !parsed.overview || !Array.isArray(parsed.symbols)) {
+            toast('这不是 CodeScope 导出的 data.json');
+            return;
+          }
+          state.tab = 'overview';
+          initData(parsed);
+          toast(`已导入 ${parsed.project || '项目'} 的数据（${parsed.symbols.length} 个符号）`);
+        } catch {
+          toast('解析失败：不是有效的 JSON 文件');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    $('#btn-import').addEventListener('click', () => $('#file-input').click());
+    $('#file-input').addEventListener('change', () => {
+      handleFile($('#file-input').files[0]);
+      $('#file-input').value = '';
+    });
+
+    document.addEventListener('dragover', (event) => event.preventDefault());
+    document.addEventListener('drop', (event) => {
+      event.preventDefault();
+      handleFile(event.dataTransfer.files[0]);
+    });
+
+    // ---------- 介绍 / 使用说明弹窗 ----------
+    const helpModal = $('#help-modal');
+    function openHelp() { helpModal.hidden = false; }
+    function closeHelp() { helpModal.hidden = true; }
+
+    function fallbackCopy(text, done) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) { /* 忽略 */ }
+      document.body.removeChild(ta);
+    }
+
+    $('#btn-help').addEventListener('click', openHelp);
+    $('#hero-help').addEventListener('click', openHelp);
+    $('#hero-import').addEventListener('click', () => $('#file-input').click());
+    $('#help-close').addEventListener('click', closeHelp);
+    helpModal.addEventListener('click', (event) => {
+      if (event.target === helpModal) { closeHelp(); return; }
+      const btn = event.target.closest('.copy-btn');
+      if (!btn) return;
+      const text = btn.dataset.copy;
+      const done = () => {
+        btn.textContent = '已复制';
+        setTimeout(() => { btn.textContent = '复制'; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeHelp();
+    });
+
+    // ---------- 启动 ----------
+    (function init() {
+      if (SAMPLE_DATA) {
+        initData(SAMPLE_DATA);
+      } else {
+        $('#panel-overview').innerHTML = '<div class="card"><div class="empty">没有内置数据，请点击右上角“导入 data.json”</div></div>';
+      }
+    })();
+  </script>
+</body>
+</html>

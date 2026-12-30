@@ -1,0 +1,14 @@
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+
+# CodeScope 生成物
+.codescope/
+codescope/reports/
+*.log
+
+# 与仓库无关的本地文件
+studykit/
+信息技术与科学实验作业/
+*.zip
